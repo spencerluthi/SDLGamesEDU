@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colony Charter Simulation</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the game */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Hide pages by default */
+        .page {
+            display: none;
+        }
+
+        /* Show the active page */
+        .page.active {
+            display: block;
+        }
+
+        /* Hide planning steps by default */
+        .planning-step {
+            display: none;
+        }
+
+        /* Show the active planning step */
+        .planning-step.active {
+            display: block;
+        }
+
+        /* Style for choice cards (radio buttons) */
+        .choice-card {
+            border: 2px solid #e5e7eb; /* gray-200 */
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .choice-card:hover {
+            border-color: #3b82f6; /* blue-500 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Style for when the hidden radio button is checked */
+        input[type="radio"]:checked + .choice-card {
+            border-color: #3b82f6; /* blue-500 */
+            background-color: #eff6ff; /* blue-50 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        input[type="radio"] {
+            display: none; /* Hide the actual radio button */
+        }
+        
+        /* Style for specialist checkboxes */
+        .specialist-card {
+             border: 2px solid #e5e7eb; /* gray-200 */
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .specialist-card:hover {
+             border-color: #3b82f6; /* blue-500 */
+        }
+        
+        input[type="checkbox"]:checked + .specialist-card {
+            border-color: #3b82f6; /* blue-500 */
+            background-color: #eff6ff; /* blue-50 */
+        }
+        
+        input[type="checkbox"] {
+            display: none; /* Hide the actual checkbox */
+        }
+        
+        /* Custom modal for dynamic choices */
+        #dynamic-choice-modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+
+        <!-- ===== Page: Start ===== -->
+        <div id="page-start" class="page active">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">The Colony Charter Simulation</h1>
+            <p class="text-lg text-gray-600 mb-6">You have been granted a charter to establish a new colony in the New World. Your goal is to survive. You have 100 Resource Points (RP) to provision your expedition. Spend them wisely.</p>
+            <p class="text-gray-600 mb-6">Your starting Survival Points (SP) will be 50, modified by the choices you make.</p>
+            
+            <div class="mb-4">
+                <label for="colony-name" class="block text-sm font-medium text-gray-700 mb-1">What is the name of your Colonial Company?</label>
+                <input type="text" id="colony-name" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., The Virginia Company of Ogden">
+                <!-- This is the new error message div -->
+                <p id="colony-name-error" class="text-red-600 text-sm mt-1 hidden">Please enter a name for your colony.</p>
+            </div>
+            
+            <button onclick="startPlanning()" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg text-lg hover:bg-blue-700 transition duration-200 shadow-md">
+                Begin Planning
+            </button>
+        </div>
+
+        <!-- ===== Page: Planning ===== -->
+        <div id="page-planning" class="page">
+            <!-- Sticky Header for Stats -->
+            <div class="sticky top-0 bg-white pt-2 pb-4 mb-4 border-b">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center">
+                    <h1 id="planning-header" class="text-2xl font-bold text-gray-800 mb-2 sm:mb-0">Charter Planning</h1>
+                    <div class="flex space-x-4">
+                        <span class="text-lg font-semibold bg-blue-100 text-blue-800 py-1 px-3 rounded-full">RP: <span id="stat-rp">100</span></span>
+                        <span class="text-lg font-semibold bg-green-100 text-green-800 py-1 px-3 rounded-full">SP: <span id="stat-sp">50</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: Purpose -->
+            <div id="step-purpose" class="planning-step active">
+                <h2 class="text-xl font-semibold mb-4">Part 1: Your Purpose</h2>
+                <p class="text-gray-600 mb-6">Why are you going? This affects your starting morale and mission.</p>
+                <div class="space-y-4" data-choice-group="purpose">
+                    <!-- Option 1 -->
+                    <label>
+                        <input type="radio" name="purpose" value="god">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">For God (Missionary)</h3>
+                            <p class="text-sm text-gray-600">Effect: High morale.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +10 SP.</p>
+                        </div>
+                    </label>
+                    <!-- Option 2 -->
+                    <label>
+                        <input type="radio" name="purpose" value="gold">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">For Gold (Economic)</h3>
+                            <p class="text-sm text-gray-600">Effect: Well-funded, but risky.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +5 SP.</p>
+                        </div>
+                    </label>
+                    <!-- Option 3 -->
+                    <label>
+                        <input type="radio" name="purpose" value="glory">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">For Glory (Land)</h3>
+                            <p class="text-sm text-gray-600">Effect: Focused on survival.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <!-- Option 4 -->
+                    <label>
+                        <input type="radio" name="purpose" value="escape">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">To Escape (Freedom)</h3>
+                            <p class="text-sm text-gray-600">Effect: Desperate, but united.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +5 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-end mt-6">
+                    <button onclick="nextStep('step-leadership', 'purpose')" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Leadership -->
+            <div id="step-leadership" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 2: Leadership</h2>
+                <p class="text-gray-600 mb-6">Who is in charge? This choice affects discipline and morale.</p>
+                <div class="space-y-4" data-choice-group="leadership">
+                    <label>
+                        <input type="radio" name="leadership" value="military">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Military Governor</h3>
+                            <p class="text-sm text-gray-600">Effect: High discipline, but unhappy colonists.</p>
+                            <p class="text-sm font-semibold">Cost: 5 RP, Starts with +10 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="leadership" value="council">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Elected Council</h3>
+                            <p class="text-sm text-gray-600">Effect: High morale, but can be chaotic.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +5 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="leadership" value="manager">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Company Manager</h3>
+                            <p class="text-sm text-gray-600">Effect: Focused on profit, not people.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-purpose', 'leadership')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="nextStep('step-ship', 'leadership')" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+            
+            <!-- Step 3: Ship Type -->
+            <div id="step-ship" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 3: Ship Type</h2>
+                <p class="text-gray-600 mb-6">How will you cross the Atlantic?</p>
+                <div class="space-y-4" data-choice-group="ship">
+                    <label>
+                        <input type="radio" name="ship" value="small">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Small & Fast</h3>
+                            <p class="text-sm text-gray-600">Effect: Saves RP, but is very dangerous in storms.</p>
+                            <p class="text-sm font-semibold">Cost: 10 RP, Starts with -10 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="ship" value="standard">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Standard Carrack</h3>
+                            <p class="text-sm text-gray-600">Effect: A reliable, average vessel.</p>
+                            <p class="text-sm font-semibold">Cost: 20 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="ship" value="large">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Large Galleon</h3>
+                            <p class="text-sm text-gray-600">Effect: Expensive, but sturdy and safe.</p>
+                            <p class="text-sm font-semibold">Cost: 30 RP, Starts with +10 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-leadership', 'ship')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="nextStep('step-supplies', 'ship')" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+            
+            <!-- Step 4: Logistics & Supplies -->
+            <div id="step-supplies" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 4: Logistics & Supplies</h2>
+                <p class="text-gray-600 mb-6">This covers your tools and food for the voyage.</p>
+                <div class="space-y-4" data-choice-group="supplies">
+                    <label>
+                        <input type="radio" name="supplies" value="bare">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Bare Bones</h3>
+                            <p class="text-sm text-gray-600">Effect: A desperate gamble. Saves RP, but is very risky.</p>
+                            <p class="text-sm font-semibold">Cost: 10 RP, Starts with -25 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="supplies" value="standard">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Standard Issue</h3>
+                            <p class="text-sm text-gray-600">Effect: The balanced choice.</p>
+                            <p class="text-sm font-semibold">Cost: 20 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="supplies" value="premium">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Premium Expedition</h3>
+                            <p class="text-sm text-gray-600">Effect: Very safe, but very expensive.</p>
+                            <p class="text-sm font-semibold">Cost: 35 RP, Starts with +20 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-ship', 'supplies')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="nextStep('step-colonists', 'supplies')" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+            
+            <!-- Step 5: The Colonists -->
+            <div id="step-colonists" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 5: The Colonists</h2>
+                <p class="text-gray-600 mb-6">How many people are you bringing? This is your biggest choice.</p>
+                <div class="space-y-4" data-choice-group="colonists">
+                    <label>
+                        <input type="radio" name="colonists" value="elite">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Elite Crew (50 Colonists)</h3>
+                            <p class="text-sm text-gray-600">Effect: Easy to manage and feed, but lacks workers. Work events are more severe.</p>
+                            <p class="text-sm font-semibold">Cost: 20 RP, Starts with -10 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="colonists" value="standard">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Standard Charter (100 Colonists)</h3>
+                            <p class="text-sm text-gray-600">Effect: The standard, balanced number of colonists.</p>
+                            <p class="text-sm font-semibold">Cost: 45 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="colonists" value="headright">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Headright System (200 Colonists)</h3>
+                            <p class="text-sm text-gray-600">Effect: A huge workforce! Hard to control and feed. Disease & hunger events are much more severe.</p>
+                            <p class="text-sm font-semibold">Cost: 70 RP, Starts with +10 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="colonists" value="mass">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Mass Indenture (300 Colonists)</h3>
+                            <p class="text-sm text-gray-600">Effect: A massive, desperate gamble. Disease, hunger & dispute events are catastrophic.</p>
+                            <p class="text-sm font-semibold">Cost: 85 RP, Starts with +5 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-supplies', 'colonists')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="nextStep('step-specialists', 'colonists')" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 6: Specialists -->
+            <div id="step-specialists" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 5 (cont.): Specialists</h2>
+                <p class="text-gray-600 mb-6">Spend your <span class="font-bold">remaining RP</span> to hire specialists. You <span class="font-bold text-red-600">must</span> spend wisely. You can select multiple.</p>
+                <div id="specialist-error" class="hidden text-red-600 font-semibold mb-4">You don't have enough RP for that!</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-choice-group="specialists">
+                    <label>
+                        <input type="checkbox" name="specialists" value="surgeon" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 1 Surgeon (10 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps with disease/injury.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="checkbox" name="specialists" value="navigator" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 1 Navigator (5 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps with voyage.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="checkbox" name="specialists" value="soldiers" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 10 Soldiers (10 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps with defense/conflict.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="checkbox" name="specialists" value="farmers" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 10 Skilled Farmers (10 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps with food.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="checkbox" name="specialists" value="builders" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 5 Master Builders (5 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps with shelter.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="checkbox" name="specialists" value="blacksmiths" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 2 Blacksmiths (5 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps repair tools & build.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="checkbox" name="specialists" value="diplomat" onchange="updateSpecialists(this)">
+                        <div class="specialist-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Hire 1 Diplomat/Translator (5 RP)</h3>
+                            <p class="text-sm text-gray-600">Helps with Native Relations.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-colonists', 'specialists', true)" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="nextStep('step-location', 'specialists', true)" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+            
+            <!-- Step 7: Location -->
+            <div id="step-location" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 6: The Location</h2>
+                <p class="text-gray-600 mb-6">Where will you land? This choice is free, but has consequences.</p>
+                <div class="space-y-4" data-choice-group="location">
+                    <label>
+                        <input type="radio" name="location" value="north">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Northern Location (New England)</h3>
+                            <p class="text-sm text-gray-600">Effect: Good harbors and timber, but... BRUTAL winters.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="location" value="middle">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Middle Location (Pennsylvania/New York)</h3>
+                            <p class="text-sm text-gray-600">Effect: Balanced climate and good soil, but... dense forests are slow and difficult to clear.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="location" value="south">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Southern Location (Virginia/Carolinas)</h3>
+                            <p class="text-sm text-gray-600">Effect: Fertile soil for cash crops, but... swampy and full of disease.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-specialists', 'location', true)" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="nextStep('step-relations', 'location')" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+                </div>
+            </div>
+            
+            <!-- Step 8: Native Relations -->
+            <div id="step-relations" class="planning-step">
+                <h2 class="text-xl font-semibold mb-4">Part 7: Native Relations</h2>
+                <p class="text-gray-600 mb-6">How will you approach the people already living there?</p>
+                <div class="space-y-4" data-choice-group="relations">
+                    <label>
+                        <input type="radio" name="relations" value="aggressive">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Aggressive Stance</h3>
+                            <p class="text-sm text-gray-600">We will take what we need.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="relations" value="cautious">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Cautious/Trading Stance</h3>
+                            <p class="text-sm text-gray-600">We will be watchful and trade, but trust no one.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                    <label>
+                        <input type="radio" name="relations" value="diplomatic">
+                        <div class="choice-card p-4 rounded-lg">
+                            <h3 class="font-bold text-lg">Diplomatic Alliance</h3>
+                            <p class="text-sm text-gray-600">We will try to make a formal alliance.</p>
+                            <p class="text-sm font-semibold">Cost: 0 RP, Starts with +0 SP.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="prevStep('step-location', 'relations')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition">Back</button>
+                    <button onclick="showReviewPage('relations')" class="bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700 transition">Finalize Charter</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== Page: Review ===== -->
+        <!-- This is the page you requested to allow edits -->
+        <div id="page-review" class="page">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Final Charter Review</h1>
+            <p class="text-lg text-gray-600 mb-6">Review your choices before you set sail. You can edit any section. This is your last chance!</p>
+            
+            <div class="mb-6 bg-blue-50 border border-blue-200 p-6 rounded-lg">
+                <h2 class="text-xl font-bold text-blue-800 mb-4">Final Tally</h2>
+                <div class="flex flex-wrap gap-4">
+                     <span class="text-lg font-semibold bg-blue-100 text-blue-800 py-2 px-4 rounded-full">Colony: <span id="review-colony-name" class="font-normal"></span></span>
+                    <span class="text-lg font-semibold bg-blue-100 text-blue-800 py-2 px-4 rounded-full">RP Remaining: <span id="review-rp" class="font-normal"></span></span>
+                    <span class="text-lg font-semibold bg-green-100 text-green-800 py-2 px-4 rounded-full">Starting SP: <span id="review-sp" class="font-normal"></span></span>
+                </div>
+            </div>
+            
+            <div id="review-summary" class="space-y-3">
+                <!-- Summary items will be injected here by JS -->
+            </div>
+            
+            <div class="mt-8 pt-6 border-t">
+                <p class="text-gray-700 font-semibold mb-4">Are you ready to begin the simulation? Your choices are locked in once you set sail.</p>
+                <button onclick="beginSimulation()" class="w-full bg-red-600 text-white font-bold py-3 px-6 rounded-lg text-lg hover:bg-red-700 transition duration-200 shadow-md">
+                    Set Sail for the New World!
+                </button>
+            </div>
+        </div>
+        
+        <!-- ===== Page: Game ===== -->
+        <div id="page-game" class="page">
+            <!-- Game Header -->
+            <div class="sticky top-0 bg-white pt-2 pb-4 mb-4 border-b">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center">
+                    <h1 id="game-colony-name" class="text-2xl font-bold text-gray-800 mb-2 sm:mb-0"></h1>
+                    <div class="flex space-x-4">
+                        <span class="text-lg font-semibold bg-green-100 text-green-800 py-1 px-3 rounded-full">Survival Points: <span id="game-stat-sp">50</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Game Content Area -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left Column: Log -->
+                <div class="lg:col-span-2">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-3">Simulation Log</h2>
+                    <div id="game-log" class="h-96 bg-gray-800 text-white font-mono p-4 rounded-lg shadow-inner overflow-y-scroll flex flex-col-reverse">
+                        <!-- Log entries will be added here -->
+                    </div>
+                </div>
+                
+                <!-- Right Column: Journal -->
+                <div class="lg:col-span-1">
+                     <h2 class="text-xl font-semibold text-gray-700 mb-3">Captain's Log</h2>
+                     <div id="journal-container" class="bg-yellow-50 p-4 rounded-lg shadow-sm border border-yellow-200">
+                        <label id="journal-prompt" for="journal-entry" class="block text-sm font-medium text-gray-700 mb-2">Log Entry 1: The Plan</label>
+                        <textarea id="journal-entry" rows="10" class="w-full p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Write your journal entry from the perspective of a colonist..."></textarea>
+                        <button onclick="saveJournal()" class="mt-3 w-full bg-yellow-500 text-yellow-900 font-bold py-2 px-4 rounded-lg hover:bg-yellow-600 transition">
+                            Save Entry
+                        </button>
+                     </div>
+                </div>
+            </div>
+            
+            <!-- Game Controls -->
+            <div class="mt-6 text-center">
+                <!-- MODIFIED: This button now calls advanceGameStep() -->
+                <button id="game-next-btn" onclick="advanceGameStep()" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-blue-700 transition duration-200 shadow-md">
+                    Continue...
+                </button>
+            </div>
+        </div>
+        
+        <!-- ===== Page: End ===== -->
+        <div id="page-end" class="page">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">The Simulation is Over</h1>
+            <div id="end-message" class="text-lg text-gray-600 mb-6 p-6 bg-gray-50 rounded-lg">
+                <!-- Final message based on SP -->
+            </div>
+            
+            <div class="mb-6 bg-blue-50 border border-blue-200 p-6 rounded-lg">
+                <h2 class="text-xl font-bold text-blue-800 mb-4">Final Score</h2>
+                <span class="text-2xl font-semibold bg-green-100 text-green-800 py-2 px-4 rounded-full">Final Survival Points: <span id="end-sp" class="font-bold"></span></span>
+            </div>
+            
+            <h2 class="text-2xl font-semibold text-gray-700 mb-3">Your Final Log</h2>
+            <div id="end-game-log" class="h-64 bg-gray-800 text-white font-mono p-4 rounded-lg shadow-inner overflow-y-scroll mb-6">
+                <!-- Final log will be copied here -->
+            </div>
+            
+            <h2 class="text-2xl font-semibold text-gray-700 mb-3">Your Journal Entries</h2>
+            <div class="space-y-4">
+                <div>
+                    <h3 class="font-bold">Log Entry 1: The Plan</h3>
+                    <p id="end-journal-1" class="text-gray-700 p-3 bg-yellow-50 rounded border border-yellow-200 whitespace-pre-wrap"></p>
+                </div>
+                 <div>
+                    <h3 class="font-bold">Log Entry 2: The Voyage</h3>
+                    <p id="end-journal-2" class="text-gray-700 p-3 bg-yellow-50 rounded border border-yellow-200 whitespace-pre-wrap"></p>
+                </div>
+                 <div>
+                    <h3 class="font-bold">Log Entry 3: The First Year</h3>
+                    <p id="end-journal-3" class="text-gray-700 p-3 bg-yellow-50 rounded border border-yellow-200 whitespace-pre-wrap"></p>
+                </div>
+            </div>
+             <button onclick="restartGame()" class="mt-8 w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg text-lg hover:bg-blue-700 transition duration-200 shadow-md">
+                Play Again
+            </button>
+        </div>
+
+    </div> <!-- End of main content card -->
+    
+    <!-- ===== Modal: Dynamic Choice ===== -->
+    <div id="dynamic-choice-modal" class="items-center justify-center p-4">
+        <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-lg relative mt-[10vh]">
+            <h1 id="dynamic-event-title" class="text-2xl font-bold text-red-700 mb-4"></h1>
+            <p id="dynamic-event-desc" class="text-lg text-gray-700 mb-6"></p>
+            <div class="space-y-4">
+                <button id="dynamic-choice-a" onclick="handleDynamicChoice(0)" class="w-full text-left p-4 rounded-lg border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50 transition">
+                    <span class="font-bold">Choice A:</span>
+                    <span id="dynamic-choice-a-text"></span>
+                </button>
+                <button id="dynamic-choice-b" onclick="handleDynamicChoice(1)" class="w-full text-left p-4 rounded-lg border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50 transition">
+                    <span class="font-bold">Choice B:</span>
+                    <span id="dynamic-choice-b-text"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    // ===== GAME STATE =====
+    let gameState = {};
+
+    // ===== CHOICE DATA =====
+    // Store all the data for choices to calculate RP and SP
+    const choiceData = {
+        purpose: {
+            god: { text: "For God (Missionary)", cost: 0, sp: 10 },
+            gold: { text: "For Gold (Economic)", cost: 0, sp: 5 },
+            glory: { text: "For Glory (Land)", cost: 0, sp: 0 },
+            escape: { text: "To Escape (Freedom)", cost: 0, sp: 5 }
+        },
+        leadership: {
+            military: { text: "Military Governor", cost: 5, sp: 10 },
+            council: { text: "Elected Council", cost: 0, sp: 5 },
+            manager: { text: "Company Manager", cost: 0, sp: 0 }
+        },
+        ship: {
+            small: { text: "Small & Fast", cost: 10, sp: -10 },
+            standard: { text: "Standard Carrack", cost: 20, sp: 0 },
+            large: { text: "Large Galleon", cost: 30, sp: 10 }
+        },
+        supplies: {
+            bare: { text: "Bare Bones", cost: 10, sp: -25 },
+            standard: { text: "Standard Issue", cost: 20, sp: 0 },
+            premium: { text: "Premium Expedition", cost: 35, sp: 20 }
+        },
+        colonists: {
+            elite: { text: "Elite Crew (50)", cost: 20, sp: -10 },
+            standard: { text: "Standard Charter (100)", cost: 45, sp: 0 },
+            headright: { text: "Headright System (200)", cost: 70, sp: 10 },
+            mass: { text: "Mass Indenture (300)", cost: 85, sp: 5 }
+        },
+        specialists: {
+            surgeon: { text: "1 Surgeon", cost: 10 },
+            navigator: { text: "1 Navigator", cost: 5 },
+            soldiers: { text: "10 Soldiers", cost: 10 },
+            farmers: { text: "10 Skilled Farmers", cost: 10 },
+            builders: { text: "5 Master Builders", cost: 5 },
+            blacksmiths: { text: "2 Blacksmiths", cost: 5 },
+            diplomat: { text: "1 Diplomat/Translator", cost: 5 }
+        },
+        location: {
+            north: { text: "Northern Location", cost: 0, sp: 0 },
+            middle: { text: "Middle Location", cost: 0, sp: 0 },
+            south: { text: "Southern Location", cost: 0, sp: 0 }
+        },
+        relations: {
+            aggressive: { text: "Aggressive Stance", cost: 0, sp: 0 },
+            cautious: { text: "Cautious/Trading Stance", cost: 0, sp: 0 },
+            diplomatic: { text: "Diplomatic Alliance", cost: 0, sp: 0 }
+        }
+    };
+    
+    // ===== EVENT DATABASE =====
+    // This holds all the random events.
+    // 'logic' function returns a log message and modifies state.
+    // 'dynamic' events have a special structure.
+    
+    const allEvents = [
+        // --- VOYAGE EVENTS ---
+        {
+            id: "v1", stage: "voyage", type: "random", title: "VIOLENT STORM!",
+            logic: (state) => {
+                let msg = "A massive wave crashes over your deck! ";
+                if (state.choices.ship === 'small') {
+                    state.sp -= 25;
+                    return msg + "Your small ship is heavily damaged. (-25 SP)";
+                }
+                if (state.choices.ship === 'standard') {
+                    state.sp -= 10;
+                    return msg + "You take some damage. (-10 SP)";
+                }
+                if (state.choices.ship === 'large') {
+                    state.sp += 5;
+                    return msg + "Your sturdy ship handles it well. You are safe. (+5 SP)";
+                }
+                return msg + "Luckily, there is no major damage.";
+            }
+        },
+        {
+            id: "v2", stage: "voyage", type: "random", title: "SCURVY!",
+            logic: (state) => {
+                let msg = "Your colonists' teeth are falling out. They are sick with Scurvy! ";
+                if (state.choices.specialists.includes('surgeon')) {
+                    state.sp += 5;
+                    return msg + "The surgeon explains how to use limes. You are safe. (+5 SP)";
+                }
+                
+                let spLoss = 20;
+                msg += "Panic and sickness spread. ";
+                if (state.choices.colonists === 'headright') {
+                    spLoss += 10;
+                    msg += "The sickness spreads faster in the crowded ship. ";
+                }
+                if (state.choices.colonists === 'mass') {
+                    spLoss += 25;
+                    msg += "The sickness is uncontrollable in the packed holds. ";
+                }
+                state.sp -= spLoss;
+                return msg + `(-${spLoss} SP)`;
+            }
+        },
+        {
+            id: "v3", stage: "voyage", type: "random", title: "CALM SEAS",
+            logic: (state) => {
+                state.sp += 10;
+                return "For one week, the wind is perfect and the sun is shining. Morale is high. (+10 SP)";
+            }
+        },
+        {
+            id: "v4", stage: "voyage", type: "random", title: "ROTTEN FOOD",
+            logic: (state) => {
+                let msg = "You open a barrel of biscuits to find it crawling with rats and weevils. ";
+                if (state.choices.supplies === 'bare') {
+                    state.sp -= 15;
+                    return msg + "This is a disaster. You lose vital rations. (-15 SP)";
+                }
+                return msg + "Thankfully, you chose 'Standard' or 'Premium' supplies and have enough to spare. (No effect)";
+            }
+        },
+        {
+            id: "v5", stage: "voyage", type: "dynamic", title: "NAVIGATION ERROR",
+            description: "Your captain is lost. He claims he's on course, but the sailors are grumbling. Your navigator (if you have one) can help.",
+            condition: (state) => !state.choices.specialists.includes('navigator'), // Only triggers if NO navigator
+            success: (state) => "You hired a Navigator! The navigator corrects the error, and you are safely back on course. (+0 SP)",
+            choices: [
+                {
+                    text: "Trust the Captain. Continue sailing.",
+                    logic: (state) => {
+                        let msg = "You decide to trust the captain. ";
+                        if (Math.random() > 0.5) { // 50/50 chance
+                            state.sp += 5;
+                            return msg + "He was right! You find your way. (+5 SP)";
+                        } else {
+                            state.sp -= 20;
+                            return msg + "He was wrong. You waste a month at sea. (-20 SP)";
+                        }
+                    }
+                },
+                {
+                    text: "Stop and Re-calculate.",
+                    logic: (state) => {
+                        state.sp -= 10;
+                        return "You waste two weeks, but you find the right path. Morale is low but you are safe. (-10 SP)";
+                    }
+                }
+            ]
+        },
+        {
+            id: "v6", stage: "voyage", type: "dynamic", title: "SHIPBOARD FIRE!",
+            description: "FIRE! A lantern tips over, and dry timbers catch fire in the cargo hold!",
+            choices: [
+                {
+                    text: "Save the cargo!",
+                    logic: (state) => {
+                        let spLoss = 15;
+                        let msg = "You save your supplies, but the fire spreads. ";
+                        if (state.choices.ship === 'large') {
+                            spLoss = 5;
+                            msg += "Thankfully, on the large galleon, the fire is contained. ";
+                        }
+                        if (state.choices.leadership === 'military') {
+                            spLoss -= 5;
+                            msg += "Your Military Governor's disciplined men act fast, reducing the damage. ";
+                        }
+                        state.sp -= spLoss;
+                        return msg + `(-${spLoss} SP)`;
+                    }
+                },
+                {
+                    text: "Throw it overboard!",
+                    logic: (state) => {
+                        let spLoss = 10;
+                        let msg = "The fire is out, but you've lost vital supplies. ";
+                        if (state.choices.supplies === 'bare') {
+                            spLoss = 25;
+                            msg = "This is catastrophic. You have almost nothing left. ";
+                        }
+                        if (state.choices.leadership === 'military') {
+                            spLoss -= 5;
+                            msg += "Your Military Governor's disciplined men act fast. ";
+                        }
+                        state.sp -= spLoss;
+                        return msg + `(-${spLoss} SP)`;
+                    }
+                }
+            ]
+        },
+        {
+            id: "v7", stage: "voyage", type: "dynamic", title: "DAMAGED WATER CASKS",
+            description: "A lurch from the ship shatters several fresh water casks. Rations must be cut. Your captain asks for orders.",
+            choices: [
+                {
+                    text: "Enforce Strict Rationing.",
+                    logic: (state) => {
+                        if (state.choices.leadership === 'military') {
+                            state.sp += 0; // No change
+                            return "Your Military Governor enforces strict rationing. It works perfectly. Morale is low, but you are safe. (+0 SP)";
+                        }
+                        state.sp -= 10;
+                        return "You enforce strict rationing. Morale plummets, but you'll survive. (-10 SP)";
+                    }
+                },
+                {
+                    text: "Do Nothing. Pray for Rain.",
+                    logic: (state) => {
+                        let msg = "You gamble and do nothing. ";
+                        if (Math.random() > 0.5) { // 50/50 chance
+                            state.sp += 5;
+                            return msg + "You are saved! A storm hits, and you collect fresh water. (+5 SP)";
+                        } else {
+                            state.sp -= 20;
+                            return msg + "You gambled and lost. People grow desperate and sick. (-20 SP)";
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            id: "v8", stage: "voyage", type: "dynamic", title: "STOWAWAYS FOUND",
+            description: "You find three desperate stowaways hiding in the cargo hold, weak from hunger. They beg for mercy.",
+            choices: [
+                {
+                    text: "Welcome them. Share the rations.",
+                    logic: (state) => {
+                        if (state.choices.supplies === 'bare') {
+                             state.sp -= 15;
+                             return "You try to share, but you simply don't have enough. You can't afford this. (-15 SP)";
+                        }
+                        state.sp += 5;
+                        return "You welcome them and share what you have. Morale is high. (+5 SP)";
+                    }
+                },
+                {
+                    text: "Put them to work. No extra rations.",
+                    logic: (state) => {
+                         if (state.choices.leadership === 'military') {
+                            state.sp += 5;
+                             return "Your Military Governor sees this as tough but fair leadership. The men respect it. (+5 SP)";
+                        }
+                        state.sp -= 5;
+                        return "You put them to work. The other colonists see you as cruel. Morale drops. (-5 SP)";
+                    }
+                }
+            ]
+        },
+        
+        // --- NEW WORLD EVENTS ---
+        {
+            id: "nw1", stage: "newWorld", type: "random", title: "DISEASE!",
+            logic: (state) => {
+                let msg = "Your water source is contaminated! Dysentery and fever spread through the camp. ";
+                if (state.choices.specialists.includes('surgeon')) {
+                    state.sp -= 5;
+                    return msg + "The surgeon identifies the problem and orders all water boiled. You control the outbreak. (-5 SP)";
+                }
+                state.sp -= 25;
+                return msg + "This is a catastrophe. You have no one who knows how to stop it. (-25 SP)";
+            }
+        },
+        {
+            id: "nw2", stage: "newWorld", type: "random", title: "DISCOVERY!",
+            logic: (state) => {
+                if (state.choices.purpose === 'gold') {
+                    state.sp += 15;
+                    return "One of your colonists finds a small gold deposit in a nearby stream! (+15 SP)";
+                }
+                state.sp += 5;
+                return "One of your colonists finds a... very large, unusual pumpkin. The food is welcome. (+5 SP)";
+            }
+        },
+        {
+            id: "nw3", stage: "newWorld", type: "random", title: "COLONIST DISPUTE!",
+            logic: (state) => {
+                let msg = "A fight breaks out over food rations. People are angry and defiant. ";
+                let spLoss = 0;
+                
+                if (state.choices.leadership === 'military') {
+                    state.sp += 5;
+                    return msg + "Your Military Governor stops the fight forcefully. Order is restored. (+5 SP)";
+                }
+                if (state.choices.leadership === 'council') {
+                    spLoss = 15;
+                    msg += "You must hold a meeting. It takes a week to resolve. ";
+                }
+                if (state.choices.leadership === 'manager') {
+                     spLoss = 15;
+                    msg += "The Company Manager hides. The colonists steal food. ";
+                }
+                
+                if (state.choices.colonists === 'headright') {
+                    spLoss += 10;
+                    msg += "The fight is larger than expected. ";
+                }
+                if (state.choices.colonists === 'mass') {
+                    spLoss += 25;
+                    msg += "This is a full-blown riot! ";
+                }
+                
+                state.sp -= spLoss;
+                return msg + `(-${spLoss} SP)`;
+            }
+        },
+        {
+            id: "nw4", stage: "newWorld", type: "random", title: "UNEXPECTED TRADE",
+            logic: (state) => {
+                let msg = "A Native American, alone and unarmed, approaches your camp holding up a deer skin. ";
+                if (state.choices.specialists.includes('diplomat')) {
+                    state.sp += 20;
+                    return msg + "Your Diplomat/Translator communicates and establishes a trade for vital food! (+20 SP)";
+                }
+                
+                if (state.choices.relations === 'aggressive') {
+                    state.sp -= 5;
+                    return msg + "Your men scare him off. An opportunity is lost. (-5 SP)";
+                }
+                if (state.choices.relations === 'cautious') {
+                    state.sp += 10;
+                    return msg + "You trade some tools for food. A good deal. (+10 SP)";
+                }
+                if (state.choices.relations === 'diplomatic') {
+                    state.sp += 15;
+                    return msg + "You welcome him. This is the start of a friendship. (+15 SP)";
+                }
+                return msg + "You are unsure what to do, and he eventually leaves.";
+            }
+        },
+        {
+            id: "nw5", stage: "newWorld", type: "random", title: "LEADERSHIP CHALLENGE",
+            logic: (state) => {
+                let msg = "A popular colonist declares your leadership is failing and tries to take over! ";
+                if (state.choices.leadership === 'military') {
+                    state.sp += 10;
+                    return msg + "The challenger is arrested for mutiny. Order is restored. (+10 SP)";
+                }
+                if (state.choices.leadership === 'council') {
+                    state.sp -= 20;
+                    return msg + "You must hold a new, chaotic election. The colony is split in two. (-20 SP)";
+                }
+                if (state.choices.leadership === 'manager') {
+                    state.sp -= 10;
+                    return msg + "You offer the challenger a promotion. He agrees, but now you have two managers. (-10 SP)";
+                }
+                return msg;
+            }
+        },
+        {
+            id: "nw6", stage: "newWorld", type: "dynamic", title: "CONFLICT!",
+            description: "A dispute with the local tribe over land turns violent. They are attacking your settlement!",
+            condition: (state) => !state.choices.specialists.includes('soldiers'), // Only triggers if NO soldiers
+            success: (state) => {
+                state.sp += 5;
+                return "You hired Soldiers! You are prepared. You defend your settlement successfully. (+5 SP)";
+            },
+            choices: [
+                {
+                    text: "Stand and Fight! (Use farmers as militia)",
+                    logic: (state) => {
+                        let spLoss = 25;
+                        let msg = "You are untrained and take heavy losses. ";
+                        if (state.choices.colonists === 'elite') {
+                            spLoss += 5;
+                            msg += "You are overrun. ";
+                        }
+                        if (state.choices.relations === 'diplomatic') {
+                            spLoss = Math.round(spLoss / 2);
+                            msg += "Your 'Diplomatic Alliance' pays off! Allies arrive and help end the dispute. Losses are halved. ";
+                        }
+                        state.sp -= spLoss;
+                        return msg + `(-${spLoss} SP)`;
+                    }
+                },
+                {
+                    text: "Retreat and Abandon.",
+                    logic: (state) => {
+                        let spLoss = 20;
+                        let msg = "You save your people, but lose your shelters and supplies. ";
+                         if (state.choices.relations === 'diplomatic') {
+                            spLoss = Math.round(spLoss / 2);
+                            msg += "Your 'Diplomatic Alliance' pays off! Allies arrive and help end the dispute. Losses are halved. ";
+                        }
+                        state.sp -= spLoss;
+                        return msg + `(-${spLoss} SP)`;
+                    }
+                }
+            ]
+        },
+        {
+            id: "nw7", stage: "newWorld", type: "dynamic", title: "PEST INFESTATION",
+            description: "A cloud of caterpillars descends on your new gardens. They are eating your food supply. What do you do?",
+            choices: [
+                {
+                    text: "Pull them off by hand.",
+                    logic: (state) => {
+                        let spLoss = 15;
+                        let msg = "It's slow, tiring work. You lose half the crop. ";
+                        if (state.choices.specialists.includes('farmers')) {
+                            spLoss = 5;
+                            msg = "Your Skilled Farmers know how to handle this. You save most of the crop. ";
+                        } else if (state.choices.colonists === 'elite') {
+                            spLoss = 20;
+                            msg = "You don't have enough people. It's slow, tiring work. ";
+                        }
+                        state.sp -= spLoss;
+                        return msg + `(-${spLoss} SP)`;
+                    }
+                },
+                {
+                    text: "Burn the affected fields.",
+                    logic: (state) => {
+                        state.sp -= 25;
+                        return "You stop the pests, but you've burned a large part of your food. A desperate choice. (-25 SP)";
+                    }
+                }
+            ]
+        },
+        {
+            id: "nw8", stage: "newWorld", type: "dynamic", title: "LAND HO!",
+            description: "You've arrived at your chosen location. A scouting party reports your spot is... acceptable. But they see a 'better' spot a few miles down the coast, though it's closer to a large Native American village.",
+            choices: [
+                {
+                    text: "Land at your planned spot.",
+                    logic: (state) => {
+                        return "You land at your planned spot. This is the safe, predictable choice. (+0 SP)";
+                    }
+                },
+                {
+                    text: "Land at the 'better' spot.",
+                    logic: (state) => {
+                        state.sp += 10;
+                        state.landGamble = true; // Special flag
+                        return "A gamble! You get better land. (+10 SP) BUT, all future Native Relations and Conflict events will be more dangerous.";
+                    }
+                }
+            ]
+        },
+    ];
+
+    // ===== GAME FLOW =====
+    // This array controls the order of the game.
+    const gameFlow = [
+        { type: "journal", prompt: "Log Entry 1: The Plan. Do you feel your company has made good preparations? What is your biggest strength? What is your biggest weakness or worry?", key: "log1" },
+        { type: "event", title: "The Journey Begins", message: "Your charter is sealed. You board the ships and set sail for the New World, full of hope and fear." },
+        { type: "random", stage: "voyage" },
+        { type: "random", stage: "voyage" },
+        { type: "event", eventId: "nw8" }, // "Land Ho!" dynamic event
+        { type: "journal", prompt: "Log Entry 2: The Voyage. You survived the journey... barely. What happened on the voyage? What was the scariest part? How is morale?", key: "log2" },
+        { type: "random", stage: "newWorld" },
+        { type: "planned", event: "winter" },
+        { type: "random", stage: "newWorld" },
+        { type: "planned", event: "nativeRelations" },
+        { type: "random", stage: "newWorld" },
+        { type: "planned", event: "harvest" },
+        { type: "journal", prompt: "Log Entry 3: The First Year. Did your colony survive? Explain what happened. What one choice do you wish you could change? What was your single best decision?", key: "log3" },
+        { type: "end" }
+    ];
+
+    // ===== HELPER FUNCTIONS =====
+    
+    // Resets the game to the initial state
+    function resetGame() {
+        gameState = {
+            colonyName: "",
+            rp: 100,
+            sp: 50,
+            baseSp: 50,
+            choices: {
+                purpose: null,
+                leadership: null,
+                ship: null,
+                supplies: null,
+                colonists: null,
+                specialists: [],
+                location: null,
+                relations: null,
+            },
+            // Store the RP/SP effects of each choice to easily add/remove
+            effects: {
+                purpose: { cost: 0, sp: 0 },
+                leadership: { cost: 0, sp: 0 },
+                ship: { cost: 0, sp: 0 },
+                supplies: { cost: 0, sp: 0 },
+                colonists: { cost: 0, sp: 0 },
+                specialists: { cost: 0, sp: 0 }, // Specialists are handled differently
+                location: { cost: 0, sp: 0 },
+                relations: { cost: 0, sp: 0 }
+            },
+            gameLog: [],
+            journalEntries: { log1: "", log2: "", log3: "" },
+            currentStage: 0,
+            eventPools: {
+                voyage: [],
+                newWorld: []
+            },
+            activeDynamicEvent: null,
+            landGamble: false
+        };
+        
+        // Populate event pools
+        allEvents.forEach(event => {
+            if (event.stage === 'voyage') gameState.eventPools.voyage.push(event);
+            if (event.stage === 'newWorld') gameState.eventPools.newWorld.push(event);
+        });
+        
+        // Reset UI
+        document.querySelectorAll('input[type="radio"]').forEach(radio => radio.checked = false);
+        document.querySelectorAll('input[type="checkbox"]').forEach(check => check.checked = false);
+        document.getElementById('colony-name').value = "";
+        document.getElementById('game-log').innerHTML = "";
+        document.getElementById('end-game-log').innerHTML = "";
+        document.getElementById('journal-entry').value = "";
+    }
+
+    // Shows a page and hides others
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    // Shows a planning step and hides others
+    function showStep(stepId) {
+        document.querySelectorAll('.planning-step').forEach(step => {
+            step.classList.remove('active');
+        });
+        document.getElementById(stepId).classList.add('active');
+        document.getElementById('planning-header').textContent = document.getElementById(stepId).querySelector('h2').textContent;
+    }
+    
+    // Updates the RP and SP stats on the planning page
+    function updateStats() {
+        let currentRp = 100;
+        let currentSp = 50;
+        
+        for (const key in gameState.effects) {
+            currentRp -= gameState.effects[key].cost;
+            currentSp += gameState.effects[key].sp;
+        }
+        
+        // Add specialist costs
+        gameState.choices.specialists.forEach(specId => {
+            currentRp -= choiceData.specialists[specId].cost;
+        });
+
+        gameState.rp = currentRp;
+        gameState.sp = currentSp;
+        
+        document.getElementById('stat-rp').textContent = gameState.rp;
+        document.getElementById('stat-sp').textContent = gameState.sp;
+    }
+    
+    // Handles a choice change for radio-button steps
+    function handleChoice(stepKey, choiceValue) {
+        if (!choiceValue) { // Handle case where nothing is selected
+            gameState.choices[stepKey] = null;
+            gameState.effects[stepKey] = { cost: 0, sp: 0 };
+        } else {
+            gameState.choices[stepKey] = choiceValue;
+            const effect = choiceData[stepKey][choiceValue];
+            gameState.effects[stepKey] = { cost: effect.cost, sp: effect.sp };
+        }
+        updateStats();
+    }
+    
+    // Handles updating specialists (checkboxes)
+    function updateSpecialists(checkbox) {
+        const specId = checkbox.value;
+        const cost = choiceData.specialists[specId].cost;
+        const errorDiv = document.getElementById('specialist-error');
+        
+        if (checkbox.checked) {
+            // Check if user can afford it
+            if (gameState.rp < cost) {
+                checkbox.checked = false; // Uncheck it
+                errorDiv.classList.remove('hidden');
+                setTimeout(() => errorDiv.classList.add('hidden'), 3000);
+            } else {
+                gameState.choices.specialists.push(specId);
+            }
+        } else {
+            // Remove from array
+            gameState.choices.specialists = gameState.choices.specialists.filter(s => s !== specId);
+        }
+        updateStats();
+    }
+
+    // ===== PLANNING STAGE FUNCTIONS =====
+
+    function startPlanning() {
+        const colonyName = document.getElementById('colony-name').value;
+        const errorEl = document.getElementById('colony-name-error');
+        if (colonyName.trim() === "") {
+            // Replaced the alert() with this
+            errorEl.classList.remove('hidden');
+            return;
+        }
+        errorEl.classList.add('hidden'); // Hide error if it was showing
+        gameState.colonyName = colonyName;
+        showPage('page-planning');
+        showStep('step-purpose');
+    }
+    
+    // Navigation for planning steps
+    function nextStep(nextStepId, currentStepKey, isSpecialist = false) {
+        if (isSpecialist) {
+            // For specialists, just move to the next step
+        } else {
+            // For radio buttons, check if a choice was made
+            const choice = document.querySelector(`input[name="${currentStepKey}"]:checked`);
+            if (!choice) {
+                alert("Please make a selection to continue.");
+                return;
+            }
+            handleChoice(currentStepKey, choice.value);
+        }
+        showStep(nextStepId);
+    }
+
+    function prevStep(prevStepId, currentStepKey, isSpecialist = false) {
+         if (isSpecialist) {
+             // We don't need to 'un-calculate' specialists, just go back
+         } else {
+            // Un-calculate the effect of the current step when going back
+            handleChoice(currentStepKey, null); 
+            // This clears the choice. We'll re-select it when we come back.
+            // A better way is to just... not do this. The 'handleChoice' function will override it.
+            // Let's just go back.
+         }
+         
+         // When going back, we need to reset the choice for the step we're *leaving*
+         // so its cost isn't counted.
+         handleChoice(currentStepKey, null);
+         
+         // And re-select the radio button for the step we're *going to*
+         const prevChoice = gameState.choices[prevStepId.replace('step-', '')];
+         if (prevChoice) {
+             document.querySelector(`input[name="${prevStepId.replace('step-', '')}"][value="${prevChoice}"]`).checked = true;
+             handleChoice(prevStepId.replace('step-', ''), prevChoice); // Re-apply the choice
+         }
+         
+        showStep(prevStepId);
+    }
+    
+    // This function is called before showing the review page
+    function showReviewPage(currentStepKey) {
+        // Final check for the last step
+        const choice = document.querySelector(`input[name="${currentStepKey}"]:checked`);
+        if (!choice) {
+            alert("Please make a selection to continue.");
+            return;
+        }
+        handleChoice(currentStepKey, choice.value);
+        
+        // Check for unspent RP
+        if (gameState.rp < 0) {
+            alert("You have spent more RP than you have! Go back and change your choices.");
+            return;
+        }
+        
+        if (gameState.rp > 0) {
+            // Using a simple message box instead of confirm
+            const spendMore = document.createElement('div');
+            spendMore.innerHTML = `
+                <div class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div class="bg-white p-6 rounded-lg shadow-xl">
+                        <h3 class="text-lg font-bold mb-4">You have ${gameState.rp} RP remaining!</h3>
+                        <p class="mb-4">Are you sure you want to continue? You could go back and hire more specialists.</p>
+                        <div class="flex justify-end space-x-2">
+                            <button id="confirm-no" class="bg-gray-500 text-white px-4 py-2 rounded-lg">Go Back</button>
+                            <button id="confirm-yes" class="bg-blue-600 text-white px-4 py-2 rounded-lg">Continue Anyway</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(spendMore);
+            document.getElementById('confirm-no').onclick = () => {
+                document.body.removeChild(spendMore);
+                showStep('step-specialists'); // Send them back to specialists
+            };
+            document.getElementById('confirm-yes').onclick = () => {
+                document.body.removeChild(spendMore);
+                populateReviewPage(); // Continue to review page
+            };
+            return; // Don't show review page yet
+        }
+
+        populateReviewPage();
+    }
+    
+    // This populates the review page (the "edit" page)
+    function populateReviewPage() {
+        document.getElementById('review-colony-name').textContent = gameState.colonyName;
+        document.getElementById('review-rp').textContent = gameState.rp;
+        document.getElementById('review-sp').textContent = gameState.sp;
+        
+        const summaryContainer = document.getElementById('review-summary');
+        summaryContainer.innerHTML = ""; // Clear old summary
+        
+        const c = gameState.choices;
+        const d = choiceData;
+        
+        const summaryItems = [
+            { key: 'purpose', step: 'step-purpose', text: c.purpose ? d.purpose[c.purpose].text : "Not Selected" },
+            { key: 'leadership', step: 'step-leadership', text: c.leadership ? d.leadership[c.leadership].text : "Not Selected" },
+            { key: 'ship', step: 'step-ship', text: c.ship ? d.ship[c.ship].text : "Not Selected" },
+            { key: 'supplies', step: 'step-supplies', text: c.supplies ? d.supplies[c.supplies].text : "Not Selected" },
+            { key: 'colonists', step: 'step-colonists', text: c.colonists ? d.colonists[c.colonists].text : "Not Selected" },
+            { 
+                key: 'specialists', 
+                step: 'step-specialists', 
+                text: c.specialists.length > 0 ? c.specialists.map(s => d.specialists[s].text).join(', ') : "None Hired"
+            },
+            { key: 'location', step: 'step-location', text: c.location ? d.location[c.location].text : "Not Selected" },
+            { key: 'relations', step: 'step-relations', text: c.relations ? d.relations[c.relations].text : "Not Selected" },
+        ];
+        
+        summaryItems.forEach(item => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = "flex justify-between items-center p-4 bg-gray-50 rounded-lg border";
+            itemDiv.innerHTML = `
+                <div>
+                    <span class="text-sm font-semibold uppercase text-gray-500">${item.key}</span>
+                    <p class="text-lg font-medium text-gray-800">${item.text}</p>
+                </div>
+                <button onclick="editChoice('${item.step}', '${item.key}')" class="bg-gray-200 text-gray-700 font-semibold py-1 px-3 rounded-lg hover:bg-gray-300 transition">
+                    Edit
+                </button>
+            `;
+            summaryContainer.appendChild(itemDiv);
+        });
+        
+        showPage('page-review');
+    }
+    
+    // Function for the "Edit" buttons on the review page
+    function editChoice(stepId, choiceKey) {
+        // When editing, we need to 'un-calculate' the choice we're about to edit
+        if (choiceKey !== 'specialists') {
+             handleChoice(choiceKey, null);
+        } else {
+            // For specialists, we leave them as-is and let the user modify
+        }
+       
+        // Go back to the planning page
+        showPage('page-planning');
+        
+        // Re-check the radio button for the step we're going to
+        if (choiceKey !== 'specialists') {
+             const prevChoice = gameState.choices[choiceKey];
+             if (prevChoice) {
+                document.querySelector(`input[name="${choiceKey}"][value="${prevChoice}"]`).checked = true;
+                handleChoice(choiceKey, prevChoice); // Re-apply the choice
+             }
+        }
+        
+        showStep(stepId);
+    }
+    
+    // ===== SIMULATION GAME FUNCTIONS =====
+    
+    function beginSimulation() {
+        // This is the final lock-in.
+        document.getElementById('game-colony-name').textContent = `Log of the ${gameState.colonyName}`;
+        document.getElementById('game-stat-sp').textContent = gameState.sp;
+        showPage('page-game');
+        
+        // Start the game
+        gameState.currentStage = 0;
+        runNextGameStage(); // Run the FIRST stage (stage 0)
+    }
+    
+    // NEW FUNCTION: This is called by the "Continue..." button
+    function advanceGameStep() {
+        gameState.currentStage++; // Move to the next stage
+        runNextGameStage(); // Run it
+    }
+
+    // The main game loop controller
+    function runNextGameStage() {
+        const stage = gameFlow[gameState.currentStage];
+        if (!stage) {
+             console.error("Game flow over, but end game not called.");
+             return;
+        }
+
+        // Hide the 'Next' button during the event
+        document.getElementById('game-next-btn').classList.add('hidden');
+        
+        // Auto-fail condition: Check at the START of the step
+        if (gameState.sp <= 0) {
+            logToGame("Your colony has collapsed. Your Survival Points reached 0.", "CATASTROPHE!", 0);
+            runEndGame();
+            return; // Stop all processing
+        }
+        
+        switch(stage.type) {
+            case "journal":
+                showJournal(stage.prompt, stage.key);
+                break;
+            case "event":
+                if (stage.eventId) {
+                    // This is a specific, planned event from the DB
+                    const event = allEvents.find(e => e.id === stage.eventId);
+                    runEvent(event);
+                } else {
+                    // This is a simple message
+                    logToGame(stage.message, stage.title, 0);
+                    document.getElementById('game-next-btn').classList.remove('hidden');
+                }
+                break;
+            case "random":
+                runRandomEvent(stage.stage);
+                break;
+            case "planned":
+                runPlannedEvent(stage.event);
+                break;
+            case "end":
+                runEndGame();
+                break;
+        }
+        
+        // Update SP stat
+        document.getElementById('game-stat-sp').textContent = gameState.sp;
+        
+        // Auto-fail condition
+        // REMOVED: This logic has been moved to the top of the function
+    }
+    
+    // Logs a message to the game log
+    function logToGame(message, title, spChange) {
+        const log = document.getElementById('game-log');
+        const entry = document.createElement('div');
+        entry.className = "mb-3 p-3 rounded-lg";
+        
+        let spText = "";
+        if (spChange > 0) {
+            entry.className += " bg-green-900";
+            // Fixed typo 'classclass' and this text will now be added
+            spText = ` <span class="font-bold text-green-300">(+${spChange} SP)</span>`;
+        } else if (spChange < 0) {
+            entry.className += " bg-red-900";
+            spText = ` <span class="font-bold text-red-300">(${spChange} SP)</span>`;
+        } else {
+             entry.className += " bg-gray-700";
+        }
+        
+        // Handle title
+        if (title) {
+            // Added ${spText} to the end
+            entry.innerHTML = `<strong class="block text-yellow-300 text-lg">${title}</strong> ${message}${spText}`;
+        } else {
+            // Added ${spText} to the end
+            entry.innerHTML = `${message}${spText}`;
+        }
+        
+        // Add to log
+        log.prepend(entry);
+        
+        // Add to permanent log
+        gameState.gameLog.push({ title, message, spChange });
+
+        /*
+            THIS ENTIRE BLOCK WAS A MISTAKE AND HAS BEEN REMOVED.
+            The saveJournal logic does not belong here.
+        */
+    }
+    
+    // Handles showing the journal
+    function showJournal(prompt, key) {
+        // THIS IS THE FUNCTION THAT WAS BROKEN AND IS NOW FIXED
+        const container = document.getElementById('journal-container');
+        container.classList.remove('hidden');
+        document.getElementById('journal-prompt').textContent = prompt;
+        document.getElementById('journal-entry').value = ""; // Clear for new entry
+        document.getElementById('journal-entry').dataset.key = key; // Store which log entry this is
+        
+        // The 'Next' button is hidden. Saving the journal acts as 'Next'.
+        document.getElementById('game-next-btn').classList.add('hidden');
+    }
+
+    // Saves the journal entry
+    function saveJournal() {
+        const textarea = document.getElementById('journal-entry');
+        const key = textarea.dataset.key;
+        if (key) {
+            gameState.journalEntries[key] = textarea.value;
+        }
+        
+        // MODIFIED: Check the CURRENT stage
+        if (gameFlow[gameState.currentStage] && gameFlow[gameState.currentStage].type === "journal") {
+            // This was a journal step, so saving it moves the game on
+            document.getElementById('journal-container').classList.add('hidden');
+            document.getElementById('game-next-btn').textContent = "Continue...";
+            
+            gameState.currentStage++; // Increment the stage
+            runNextGameStage(); // Run the NEXT stage
+        } else {
+            // This was just a mid-game save, not a required step
+            // Simple notification
+            const btn = document.querySelector('#journal-container button');
+            const oldText = btn.textContent;
+            btn.textContent = "Saved!";
+            btn.classList.add('bg-green-600', 'text-white');
+            setTimeout(() => {
+                btn.textContent = oldText;
+                btn.classList.remove('bg-green-600', 'text-white');
+            }, 2000);
+        }
+    }
+    
+    // Finds and runs a random event
+    function runRandomEvent(stageName) {
+        const pool = gameState.eventPools[stageName];
+        if (pool.length === 0) {
+            logToGame("A brief period of calm...", "No Event", 0);
+            document.getElementById('game-next-btn').classList.remove('hidden');
+            return;
+        }
+        
+        // Pick and remove a random event
+        const eventIndex = Math.floor(Math.random() * pool.length);
+        const event = pool.splice(eventIndex, 1)[0];
+        
+        runEvent(event);
+    }
+    
+    // Runs a specific event's logic
+    function runEvent(event) {
+        const oldSp = gameState.sp;
+        
+        if (event.type === 'dynamic') {
+             // Check condition
+             if (event.condition && !event.condition(gameState)) {
+                 // Condition NOT met, run success/fallback
+                 const message = event.success(gameState);
+                 logToGame(message, event.title, gameState.sp - oldSp);
+                 document.getElementById('game-next-btn').classList.remove('hidden');
+             } else {
+                 // Condition met (or no condition), show dynamic choice modal
+                 gameState.activeDynamicEvent = event;
+                 document.getElementById('dynamic-event-title').textContent = event.title;
+                 document.getElementById('dynamic-event-desc').textContent = event.description;
+                 document.getElementById('dynamic-choice-a-text').textContent = event.choices[0].text;
+                 document.getElementById('dynamic-choice-b-text').textContent = event.choices[1].text;
+                 document.getElementById('dynamic-choice-modal').style.display = "flex";
+                 // The 'Next' button remains hidden until a choice is made
+             }
+        } else {
+            // Standard random event
+            const message = event.logic(gameState);
+            logToGame(message, event.title, gameState.sp - oldSp);
+            // Show 'Next' button
+            document.getElementById('game-next-btn').classList.remove('hidden');
+        }
+    }
+    
+    // Handles the user's click in the dynamic modal
+    function handleDynamicChoice(choiceIndex) {
+        const event = gameState.activeDynamicEvent;
+        if (!event) return;
+        
+        const oldSp = gameState.sp;
+        const choice = event.choices[choiceIndex];
+        const message = choice.logic(gameState);
+        
+        logToGame(message, event.title, gameState.sp - oldSp);
+        
+        // Hide modal and clean up
+        document.getElementById('dynamic-choice-modal').style.display = "none";
+        gameState.activeDynamicEvent = null;
+        
+        // Show 'Next' button
+        document.getElementById('game-next-btn').classList.remove('hidden');
+    }
+    
+    // Runs the hard-coded "planned" events
+    function runPlannedEvent(eventName) {
+        let message = "";
+        let title = "";
+        const oldSp = gameState.sp;
+        
+        switch(eventName) {
+            case "winter":
+                title = "The First Winter";
+                message = "The sky turns grey and the first snow falls. Winter is here. ";
+                let spLoss = 15; // Base loss
+                
+                if (gameState.choices.location === 'north') {
+                    spLoss += 15;
+                    message += "Your 'Northern Location' means a BRUTAL winter. ";
+                }
+                if (gameState.choices.location === 'south') {
+                    spLoss -= 5;
+                    message += "Your 'Southern Location' means a mild winter. ";
+                }
+                
+                if (gameState.choices.supplies === 'bare') {
+                    spLoss += 20;
+                    message += "Your 'Bare Bones' supplies are not enough. People are starving. ";
+                }
+                if (gameState.choices.supplies === 'premium') {
+                    spLoss -= 10;
+                    message += "Your 'Premium Supplies' keep everyone warm and fed. ";
+                }
+                
+                if (gameState.choices.specialists.includes('builders')) {
+                    spLoss -= 5;
+                    message += "Your Master Builders created sturdy shelters. ";
+                }
+                
+                gameState.sp -= spLoss;
+                logToGame(message, title, gameState.sp - oldSp);
+                break;
+                
+            case "nativeRelations":
+                title = "Native Relations";
+                message = "A delegation from the local tribe, led by their chief, approaches your settlement. ";
+                
+                if (gameState.choices.specialists.includes('diplomat')) {
+                    gameState.sp += 10;
+                    message += "Your Diplomat handles the tense meeting perfectly, establishing a fragile peace. (+10 SP)";
+                } else if (gameState.choices.relations === 'diplomatic') {
+                    gameState.sp += 5;
+                    message += "Your 'Diplomatic Alliance' stance pays off. You exchange gifts and establish an uneasy truce. (+5 SP)";
+                } else if (gameState.choices.relations === 'aggressive') {
+                    gameState.sp -= 15;
+                    message += "Your 'Aggressive Stance' has made them enemies. The meeting is hostile and ends with threats. (-15 SP)";
+                } else {
+                     gameState.sp -= 5;
+                    message += "Your 'Cautious' stance makes the meeting awkward. They leave, unsure of your intentions. (-5 SP)";
+                }
+                
+                // Check for the land gamble
+                if (gameState.landGamble) {
+                    gameState.sp -= 10;
+                    message += " ...BUT, you settled on their 'better' land, which they consider sacred. They are furious. (-10 SP)";
+                }
+                
+                logToGame(message, title, gameState.sp - oldSp);
+                break;
+            
+            case "harvest":
+                title = "The First Harvest";
+                message = "After a long year, you bring in your first crops. ";
+                let spGain = 10; // Base gain
+                
+                if (gameState.choices.location === 'south') {
+                    spGain += 10;
+                    message += "The fertile 'Southern' soil provides a bounty! ";
+                }
+                 if (gameState.choices.location === 'north') {
+                    spGain -= 10; // Can go negative
+                    message += "The rocky 'Northern' soil and short growing season yield a pathetic crop. ";
+                }
+                
+                if (gameState.choices.specialists.includes('farmers')) {
+                    spGain += 15;
+                    message += "Your 'Skilled Farmers' knew exactly what to plant. The harvest is incredible! ";
+                }
+                
+                if (gameState.choices.supplies === 'bare') {
+                    spGain -= 10;
+                    message += "You didn't have high-quality seeds or tools. The harvest is meager. ";
+                }
+                
+                if (spGain < 0) {
+                    message += "There is not enough food for the winter.";
+                } else {
+                    message += "You have enough food to survive!";
+                }
+                
+                gameState.sp += spGain;
+                logToGame(message, title, gameState.sp - oldSp);
+                break;
+        }
+        
+        // Show 'Next' button
+        document.getElementById('game-next-btn').classList.remove('hidden');
+    }
+    
+    // Final stage of the game
+    function runEndGame() {
+        // Hide game UI
+        document.getElementById('game-next-btn').classList.add('hidden');
+        document.getElementById('journal-container').classList.add('hidden');
+        
+        const finalSp = gameState.sp;
+        const endMessage = document.getElementById('end-message');
+        
+        if (finalSp <= 0) {
+            endMessage.innerHTML = `<strong>Your colony has failed.</strong><br>Starvation, disease, and conflict have destroyed your settlement. Your name will be a footnote in history, a lesson in what not to do.`;
+            endMessage.classList.add('text-red-800', 'bg-red-50');
+        } else if (finalSp > 0 && finalSp <= 50) {
+             endMessage.innerHTML = `<strong>Your colony has barely survived.</strong><br>It was a brutal first year, and many were lost. The "Starving Time" will be remembered for generations. You live on, but the future is uncertain.`;
+             endMessage.classList.add('text-yellow-800', 'bg-yellow-50');
+        } else if (finalSp > 50 && finalSp <= 100) {
+             endMessage.innerHTML = `<strong>Your colony is stable.</strong><br>You survived! Through smart planning and a bit of luck, you have established a foothold in the New World. Your settlement is growing, and more colonists are on the way.`;
+             endMessage.classList.add('text-green-800', 'bg-green-50');
+        } else {
+             endMessage.innerHTML = `<strong>Your colony is a resounding success!</strong><br>You have not only survived, you have thrived. Your leadership and preparation will be legendary. You have built a true "City upon a hill" that will be the envy of the New World.`;
+             endMessage.classList.add('text-blue-800', 'bg-blue-50');
+        }
+        
+        document.getElementById('end-sp').textContent = finalSp;
+        
+        // Populate final log
+        const endLog = document.getElementById('end-game-log');
+        endLog.innerHTML = "";
+        [...gameState.gameLog].reverse().forEach(entry => {
+             const logEntry = document.createElement('div');
+             logEntry.className = "mb-2 p-2 rounded";
+             if (entry.spChange > 0) logEntry.className += " bg-green-900";
+             else if (entry.spChange < 0) logEntry.className += " bg-red-900";
+             else logEntry.className += " bg-gray-700";
+             logEntry.innerHTML = `<strong class="block text-yellow-300">${entry.title}</strong> ${entry.message}`;
+             endLog.appendChild(logEntry);
+        });
+        
+        // Populate final journals
+        document.getElementById('end-journal-1').textContent = gameState.journalEntries.log1 || "(No entry)";
+        document.getElementById('end-journal-2').textContent = gameState.journalEntries.log2 || "(No entry)";
+        document.getElementById('end-journal-3').textContent = gameState.journalEntries.log3 || "(No entry)";
+        
+        showPage('page-end');
+    }
+    
+    function restartGame() {
+        // Clear all state and go back to start
+        resetGame();
+        
+        // Clear UI elements
+        document.getElementById('end-message').className = "text-lg text-gray-600 mb-6 p-6 bg-gray-50 rounded-lg"; // Reset classes
+        document.getElementById('journal-container').classList.remove('hidden');
+        document.getElementById('game-next-btn').textContent = "Continue...";
+        
+        showPage('page-start');
+    }
+
+    // ===== INITIALIZE GAME =====
+    document.addEventListener('DOMContentLoaded', () => {
+        resetGame();
+        showPage('page-start');
+    });
+
+</script>
+
+</body>
+</html>
